@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>J.A.R.V.I.S. // Contagem Regressiva</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%2300e5ff' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%2300e5ff'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="bg"></canvas>
+  <div class="scanlines"></div>
+  <div class="vignette"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot"></span>
+      <span>J.A.R.V.I.S.</span>
+      <span class="sep">//</span>
+      <span class="dim">SISTEMA DE CONTAGEM REGRESSIVA</span>
+    </div>
+    <div class="topstatus">
+      <span class="dim">STATUS:</span> <span id="sysStatus">ONLINE</span>
+      <span class="sep">|</span>
+      <span class="dim">ALVO:</span> <span id="targetDate">--</span>
+    </div>
+  </header>
+
+  <main class="stage">
+    <section class="hud" id="hud">
+      <!-- Esfera de energia J.A.R.V.I.S. -->
+      <div class="sphere" id="sphere" aria-hidden="true">
+        <div class="sphere-glow"></div>
+        <img class="sphere-img" src="jarvis-ref.webp" alt="" draggable="false" />
+        <canvas class="sphere-canvas" id="sphere3d" aria-hidden="true"></canvas>
+      </div>
+
+      <!-- Anel giratório (aparece na virada, a partir das linhas da esfera) -->
+      <svg class="rings" id="rings" viewBox="0 0 600 600" aria-hidden="true">
+        <defs>
+          <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="4" result="b" />
+            <feMerge>
+              <feMergeNode in="b" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#00e5ff" />
+            <stop offset="100%" stop-color="#0066ff" />
+          </linearGradient>
+        </defs>
+
+        <circle class="ring static outer" cx="300" cy="300" r="282" />
+        <circle class="ring dash slow" cx="300" cy="300" r="262" filter="url(#glow)" />
+        <circle class="ring dash fast reverse" cx="300" cy="300" r="236" />
+        <circle class="ring static thin" cx="300" cy="300" r="206" />
+        <g class="ticks" id="ticks"></g>
+      </svg>
+
+      <!-- Núcleo -->
+      <div class="core">
+        <div class="core-label" id="coreLabel">TEMPO RESTANTE PARA O ANO NOVO</div>
+
+        <div class="countdown" id="countdown">
+          <div class="unit">
+            <span class="num" id="days">000</span>
+            <span class="lab">DIAS</span>
+          </div>
+          <span class="colon">:</span>
+          <div class="unit">
+            <span class="num" id="hours">00</span>
+            <span class="lab">HORAS</span>
+          </div>
+          <span class="colon">:</span>
+          <div class="unit">
+            <span class="num" id="minutes">00</span>
+            <span class="lab">MIN</span>
+          </div>
+          <span class="colon">:</span>
+          <div class="unit">
+            <span class="num" id="seconds">00</span>
+            <span class="lab">SEG</span>
+          </div>
+        </div>
+
+        <div class="core-foot" id="coreFoot">
+          <span class="pulse"></span> MONITORANDO FLUXO TEMPORAL
+        </div>
+      </div>
+    </section>
+
+    <!-- Celebração -->
+    <section class="celebration" id="celebration" hidden>
+      <div class="celeb-inner">
+        <div class="celeb-kicker">// TRANSMISSÃO PRIORITÁRIA DO J.A.R.V.I.S. //</div>
+        <h1 class="celeb-title">
+          <span>FELIZ ANO</span>
+          <span class="celeb-big"><span>FILHADAPUTAMENTE</span> <span>NOVO</span></span>
+        </h1>
+        <div class="celeb-year" id="celebYear">2028</div>
+        <div class="celeb-sub">SISTEMA ATUALIZADO COM SUCESSO. APROVEITE A VIRADA, SENHOR.</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Painéis laterais -->
+  <aside class="panel left">
+    <div class="panel-title">TELEMETRIA</div>
+    <div class="row"><span>ANO ATUAL</span><b id="curYear">2027</b></div>
+    <div class="row"><span>PROGRESSO DO ANO</span><b id="yearProgress">0%</b></div>
+    <div class="bar"><i id="yearBar"></i></div>
+    <div class="row"><span>PRÓXIMA VIRADA</span><b id="nextMidnight">--</b></div>
+    <div class="row"><span>HORA LOCAL</span><b id="localTime">--</b></div>
+    <div class="panel-title mt">NÚCLEO</div>
+    <div class="row"><span>ARC REATOR</span><b class="ok">ESTÁVEL</b></div>
+    <div class="row"><span>INTEGRIDADE</span><b class="ok">100%</b></div>
+    <div class="row"><span>HUMOR</span><b id="mood">FESTIVO</b></div>
+  </aside>
+
+  <aside class="panel right">
+    <div class="panel-title">LOG DO SISTEMA</div>
+    <ul class="log" id="log"></ul>
+  </aside>
+
+  <footer class="bottombar">
+    <span class="dim">J.A.R.V.I.S. v2028 — INTERFACE DE ANO NOVO</span>
+    <span class="dim" id="bootHint">AGUARDANDO A VIRADA...</span>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
