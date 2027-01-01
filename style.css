@@ -1,0 +1,470 @@
+:root {
+  --cyan: #00e5ff;
+  --cyan-soft: #7df3ff;
+  --blue: #0066ff;
+  --bg: #03070f;
+  --panel: rgba(0, 40, 60, 0.28);
+  --line: rgba(0, 229, 255, 0.28);
+  --text: #c9f6ff;
+  --dim: rgba(125, 243, 255, 0.55);
+  --warn: #ffd257;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Rajdhani", "Orbitron", "Segoe UI", "Trebuchet MS", sans-serif;
+  overflow: hidden;
+  letter-spacing: 0.06em;
+}
+
+body {
+  position: relative;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(0, 120, 180, 0.22), transparent 60%),
+    radial-gradient(ellipse at 50% 120%, rgba(0, 80, 200, 0.18), transparent 55%),
+    var(--bg);
+}
+
+/* Canvas de fundo (partículas) */
+#bg {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  opacity: 0.85;
+}
+
+.scanlines {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 229, 255, 0.035) 0px,
+    rgba(0, 229, 255, 0.035) 1px,
+    transparent 2px,
+    transparent 4px
+  );
+  mix-blend-mode: screen;
+}
+
+.vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.75) 100%);
+}
+
+/* ---------- Barras ---------- */
+.topbar, .bottombar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 26px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: var(--cyan-soft);
+}
+.topbar {
+  top: 0;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(to bottom, rgba(0, 20, 35, 0.85), transparent);
+}
+.bottombar {
+  bottom: 0;
+  border-top: 1px solid var(--line);
+  background: linear-gradient(to top, rgba(0, 20, 35, 0.85), transparent);
+  font-size: 11px;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 10px var(--cyan), 0 0 22px var(--cyan);
+  animation: blink 1.6s infinite;
+}
+.sep { color: var(--line); }
+.dim { color: var(--dim); }
+#sysStatus { color: var(--cyan); text-shadow: 0 0 8px var(--cyan); }
+
+/* ---------- Palco ---------- */
+.stage {
+  position: relative;
+  z-index: 6;
+  height: 100vh;
+  display: grid;
+  place-items: center;
+}
+
+.hud {
+  position: relative;
+  width: min(88vmin, 780px);
+  height: min(88vmin, 780px);
+  display: grid;
+  place-items: center;
+  transition: opacity 0.6s ease, transform 0.6s ease, filter 0.6s ease;
+}
+.hud.end {
+  opacity: 0;
+  transform: scale(1.12);
+  filter: blur(6px);
+  pointer-events: none;
+}
+
+/* ---------- Esfera J.A.R.V.I.S. (gira e flutua) ---------- */
+.sphere {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  animation: sphereFloat 7s ease-in-out infinite;
+  transition: opacity 0.15s linear;
+}
+.hud.breaking .sphere { animation-play-state: paused; opacity: 0; transition: opacity 0.3s ease; }
+.sphere-glow {
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, rgba(0, 229, 255, 0.3), rgba(0, 110, 255, 0.14) 48%, transparent 70%);
+  filter: blur(24px);
+  animation: glowPulse 4.5s ease-in-out infinite;
+}
+/* A imagem serve só de textura para a esfera 3D (não é exibida) */
+.sphere-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+}
+/* Esfera 3D em canvas: pontos girando nos eixos X e Y */
+.sphere-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* ---------- Anel giratório da virada ---------- */
+.rings {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  opacity: 0;
+  transform: scale(0.28) rotate(-50deg);
+  transform-origin: 50% 50%;
+  transition: opacity 0.7s ease, transform 0.95s cubic-bezier(0.16, 0.9, 0.3, 1);
+  pointer-events: none;
+}
+.rings.on {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+.rings.out {
+  opacity: 0;
+  transform: scale(1.9) rotate(22deg);
+  transition: opacity 0.65s ease, transform 0.75s cubic-bezier(0.3, 0.1, 0.4, 1);
+}
+.ring {
+  fill: none;
+  stroke: var(--cyan);
+  stroke-width: 1;
+}
+.ring.static { opacity: 0.35; }
+.ring.thin { stroke-width: 0.6; opacity: 0.5; }
+.ring.outer { stroke-dasharray: 2 6; }
+.rings .dash {
+  stroke-width: 2;
+  stroke: url(#grad1);
+  opacity: 0.85;
+}
+.rings .slow { stroke-dasharray: 120 40 12 40; transform-origin: 300px 300px; animation: spin 16s linear infinite; }
+.rings .fast { stroke-dasharray: 60 18 6 18; stroke-width: 1.5; transform-origin: 300px 300px; animation: spin 6s linear infinite; }
+.rings .reverse { animation-direction: reverse; }
+.ticks line {
+  stroke: var(--cyan);
+  stroke-width: 1;
+  opacity: 0.45;
+}
+.ticks line.major { stroke-width: 2; opacity: 0.85; }
+
+/* ---------- Núcleo ---------- */
+.core {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  padding: 0 4%;
+  width: 68%;
+}
+.core::before {
+  content: "";
+  position: absolute;
+  inset: -18% -16%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 50%, rgba(3, 7, 15, 0.94) 0%, rgba(3, 7, 15, 0.86) 42%, rgba(3, 7, 15, 0) 76%);
+}
+.core-label {
+  font-size: clamp(8px, 1.15vmin, 12px);
+  letter-spacing: 0.28em;
+  color: var(--dim);
+  margin-bottom: clamp(8px, 1.8vmin, 16px);
+  text-transform: uppercase;
+  text-shadow: 0 0 10px rgba(0, 0, 0, 0.9);
+}
+.countdown {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: clamp(3px, 1.1vmin, 10px);
+  font-variant-numeric: tabular-nums;
+}
+.unit { display: flex; flex-direction: column; align-items: center; min-width: clamp(34px, 8.6vmin, 64px); }
+.num {
+  font-size: clamp(28px, 7.6vmin, 68px);
+  font-weight: 700;
+  line-height: 1;
+  color: #eaffff;
+  text-shadow:
+    0 0 10px var(--cyan),
+    0 0 26px rgba(0, 229, 255, 0.65),
+    0 0 58px rgba(0, 120, 255, 0.5),
+    0 2px 10px rgba(0, 0, 0, 0.9);
+  letter-spacing: 0.02em;
+}
+.lab {
+  margin-top: clamp(5px, 1vmin, 10px);
+  font-size: clamp(7px, 1.1vmin, 11px);
+  letter-spacing: 0.26em;
+  color: var(--cyan-soft);
+  opacity: 0.95;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95);
+}
+.colon {
+  font-size: clamp(22px, 5.6vmin, 48px);
+  line-height: 1;
+  color: var(--cyan);
+  opacity: 0.65;
+  animation: blink 1s steps(2, start) infinite;
+  padding-top: clamp(2px, 0.6vmin, 6px);
+}
+.core-foot {
+  margin-top: clamp(10px, 2vmin, 20px);
+  font-size: clamp(7px, 1.05vmin, 10px);
+  letter-spacing: 0.22em;
+  color: var(--cyan-soft);
+  opacity: 0.85;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95);
+}
+.pulse {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 10px var(--cyan);
+  animation: blink 1.2s infinite;
+}
+
+/* Na virada o núcleo some antes dos anéis */
+.hud.breaking .core { opacity: 0; transition: opacity 0.25s ease; }
+
+/* ---------- Celebração ---------- */
+.celebration {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 0 4vw;
+  animation: fadeIn 0.8s ease both;
+}
+.celebration[hidden] { display: none; }
+
+.celeb-inner { position: relative; max-width: 1100px; width: 100%; }
+.celeb-kicker {
+  font-size: clamp(9px, 1.4vmin, 13px);
+  letter-spacing: 0.34em;
+  color: var(--cyan-soft);
+  opacity: 0.8;
+  margin-bottom: clamp(14px, 3vmin, 28px);
+}
+.celeb-title {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1.4vmin, 14px);
+  text-transform: uppercase;
+  font-weight: 800;
+  max-width: 100%;
+  width: 100%;
+  align-items: center;
+}
+.celeb-title > span:first-child {
+  font-size: clamp(26px, 6.5vmin, 64px);
+  letter-spacing: 0.34em;
+  color: var(--cyan-soft);
+  text-shadow: 0 0 18px rgba(0, 229, 255, 0.7);
+  animation: reveal 0.9s ease both;
+}
+.celeb-big {
+  font-size: clamp(18px, 6.1vmin, 88px);
+  line-height: 1.05;
+  letter-spacing: 0.03em;
+  color: #ffffff;
+  text-shadow:
+    0 0 12px var(--cyan),
+    0 0 34px rgba(0, 229, 255, 0.75),
+    0 0 90px rgba(0, 110, 255, 0.55);
+  animation: pop 1.1s cubic-bezier(0.2, 1.4, 0.35, 1) 0.35s both, breathe 3.4s ease-in-out 1.6s infinite;
+  word-break: normal;
+}
+.celeb-big span { white-space: nowrap; display: inline-block; padding: 0 0.02em; }
+.celeb-year {
+  margin-top: clamp(10px, 2.4vmin, 26px);
+  font-size: clamp(18px, 4.6vmin, 46px);
+  letter-spacing: 0.7em;
+  color: var(--cyan);
+  text-shadow: 0 0 22px rgba(0, 229, 255, 0.8);
+  animation: reveal 0.9s ease 0.9s both;
+  padding-left: 0.7em;
+}
+.celeb-sub {
+  margin-top: clamp(14px, 2.6vmin, 28px);
+  font-size: clamp(9px, 1.35vmin, 13px);
+  letter-spacing: 0.26em;
+  color: var(--dim);
+  animation: reveal 0.9s ease 1.3s both;
+}
+.stage.celebrate .hud { opacity: 0; transform: scale(1.1); filter: blur(8px); }
+.stage.celebrate .panel { opacity: 0.25; }
+
+/* ---------- Painéis ---------- */
+.panel {
+  position: fixed;
+  z-index: 8;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 232px;
+  padding: 16px 16px 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+  box-shadow: inset 0 0 24px rgba(0, 229, 255, 0.06), 0 0 30px rgba(0, 0, 0, 0.4);
+  transition: opacity 0.5s ease;
+}
+.panel.left { left: 26px; }
+.panel.right { right: 26px; }
+.panel-title {
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  color: var(--cyan);
+  text-shadow: 0 0 10px rgba(0, 229, 255, 0.6);
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.panel-title.mt { margin-top: 16px; }
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 0;
+  color: var(--dim);
+  text-transform: uppercase;
+}
+.row b { color: var(--cyan-soft); font-weight: 600; }
+.row b.ok { color: #6bffbe; text-shadow: 0 0 8px rgba(107, 255, 190, 0.6); }
+.bar {
+  height: 5px;
+  margin: 4px 0 10px;
+  border: 1px solid var(--line);
+  background: rgba(0, 229, 255, 0.06);
+}
+.bar i {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--blue), var(--cyan));
+  box-shadow: 0 0 12px var(--cyan);
+  transition: width 0.6s ease;
+}
+.log {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 190px;
+  overflow: hidden;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--dim);
+}
+.log li::before { content: "> "; color: var(--cyan); }
+.log li.new { color: var(--cyan-soft); }
+
+/* ---------- Animações ---------- */
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes blink { 0%, 60% { opacity: 1; } 61%, 100% { opacity: 0.25; } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes reveal {
+  from { opacity: 0; transform: translateY(14px); letter-spacing: 0.6em; }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes pop {
+  0% { opacity: 0; transform: scale(0.72); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes breathe {
+  0%, 100% { text-shadow: 0 0 12px var(--cyan), 0 0 34px rgba(0, 229, 255, 0.75), 0 0 90px rgba(0, 110, 255, 0.55); }
+  50% { text-shadow: 0 0 20px #fff, 0 0 52px rgba(0, 229, 255, 0.95), 0 0 130px rgba(0, 140, 255, 0.75); }
+}
+@keyframes glowPulse {
+  0%, 100% { opacity: 0.7; transform: scale(0.96); }
+  50% { opacity: 1; transform: scale(1.05); }
+}
+@keyframes sphereFloat {
+  0%, 100% { transform: translate(-1.6%, 1.2%) scale(0.985); }
+  25% { transform: translate(1.4%, -1.4%) scale(1); }
+  50% { transform: translate(1.8%, 1.6%) scale(1.015); }
+  75% { transform: translate(-1.2%, -1%) scale(1); }
+}
+
+/* ---------- Responsivo ---------- */
+@media (max-width: 1180px) {
+  .panel { display: none; }
+}
+@media (max-width: 720px) {
+  .topbar, .bottombar { padding: 10px 14px; font-size: 9px; letter-spacing: 0.1em; }
+  .topbar .dim { display: none; }
+  .brand .dim { display: none; }
+  .hud { width: 100vmin; height: 100vmin; }
+  .core { width: 72%; }
+  .unit { min-width: 17vw; }
+}
